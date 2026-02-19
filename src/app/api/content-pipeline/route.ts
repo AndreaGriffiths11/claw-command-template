@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { readdir, stat, readFile } from "fs/promises";
 import { existsSync } from "fs";
-import { join, extname, homedir } from "path";
+import { join, extname } from "path";
+import { homedir } from "os";
 import { getGitHubUsername } from "@/lib/auth";
 
 async function getContentDirs(): Promise<{ path: string; type: string }[]> {

@@ -119,6 +119,10 @@ export function getPrimaryAgent(): AgentConfig | undefined {
   return getAgents()[0];
 }
 
+export function getZoWorkspace(): string {
+  return process.env.ZO_WORKSPACE || "/home/workspace";
+}
+
 export function getCliAgents(): AgentConfig[] {
   return getAgents().filter(a => a.cliResponseParser !== "zo-api");
 }
