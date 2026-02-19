@@ -12,11 +12,11 @@ Built with Next.js 16. Warm, cozy aesthetic. Not another cyberpunk terminal.
 
 - Real-time status for all your agents in one view
 - Chat interface that routes messages to any agent (or all of them at once)
-- Restart controls from the browser — no more `pkill` over SSH
+- Restart controls from the browser. No more `pkill` over SSH.
 - Content pipeline tracker (drafts, review, published)
 - File browser across agent workspaces
 - System health monitoring (CPU, memory, uptime)
-- PWA support — install it on your phone's home screen
+- PWA support: install it on your phone's home screen
 
 Works with [OpenClaw](https://openclaw.ai), [ZeroClaw](https://github.com/nicholasgasior/zeroclaw), [LangChain](https://www.langchain.com/), or anything that prints to stdout.
 
@@ -35,10 +35,10 @@ npm run dev
 ```
 
 The script looks for:
-- **OpenClaw** — config files, binaries, workspace, gateway health
-- **ZeroClaw** — binary, config, workspace, gateway health
-- **Zo API** — environment tokens and filesystem markers
-- **GitHub CLI** — grabs your authenticated username for `GITHUB_ALLOWED_USERS`
+- **OpenClaw**: config files, binaries, workspace, gateway health
+- **ZeroClaw**: binary, config, workspace, gateway health
+- **Zo API**: environment tokens and filesystem markers
+- **GitHub CLI**: grabs your authenticated username for `GITHUB_ALLOWED_USERS`
 
 Flags: `--auto` skips prompts. `--json` outputs detection results for scripting.
 
@@ -124,7 +124,7 @@ When the dashboard sends a message to a CLI agent, it needs to know how to read 
 
 1. Add a parser case in `src/lib/agents.ts` inside `parseCliResponse()`
 2. Set `AGENT_1_PARSER=your-parser` in env
-3. Or use `custom` if your agent outputs plain text — no parser needed
+3. Or use `custom` if your agent outputs plain text. No parser needed.
 
 ### Icons and colors
 
@@ -146,7 +146,7 @@ Each agent gets an icon and accent color in the UI.
 
 Warm dark theme with soft accent colors. Rounded corners, glass morphism cards, gentle spring animations. Mobile-first down to 320px.
 
-The vibe is Animal Crossing mission control — cozy, not cold.
+The vibe is Animal Crossing mission control: cozy, not cold.
 
 ## Project structure
 
