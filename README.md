@@ -1,4 +1,4 @@
-# Claw Command Template
+🦞⚡️# Claw Command Template
 
 A dashboard for people running multiple AI agents on one server. Instead of SSH-ing in and checking each one, you get a single UI that talks to all of them.
 
