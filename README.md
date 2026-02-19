@@ -6,15 +6,17 @@ Built with Next.js 16. Warm, cozy aesthetic. Not another cyberpunk terminal.
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-black) ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue) ![Tailwind](https://img.shields.io/badge/Tailwind-4-38bdf8) ![PWA](https://img.shields.io/badge/PWA-Ready-green) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
+<!-- Add a screenshot: ![Dashboard](docs/screenshot.png) -->
+
 ## What you get
 
 - Real-time status for all your agents in one view
-- Chat interface that routes messages to any agent
-- Restart controls from the browser (no more `pkill` over SSH)
-- Content pipeline tracker
+- Chat interface that routes messages to any agent (or all of them at once)
+- Restart controls from the browser — no more `pkill` over SSH
+- Content pipeline tracker (drafts, review, published)
 - File browser across agent workspaces
 - System health monitoring (CPU, memory, uptime)
-- PWA support for your phone's home screen
+- PWA support — install it on your phone's home screen
 
 Works with [OpenClaw](https://openclaw.ai), [ZeroClaw](https://github.com/nicholasgasior/zeroclaw), [LangChain](https://www.langchain.com/), or anything that prints to stdout.
 
@@ -22,7 +24,7 @@ Works with [OpenClaw](https://openclaw.ai), [ZeroClaw](https://github.com/nichol
 
 ### Automated setup (recommended)
 
-Fork this repo, then run the setup script. It scans your system for installed agents and generates `.env.local`:
+Fork this repo, then run the setup script. It scans your system for installed agents and generates `.env.local` with everything pre-filled:
 
 ```bash
 git clone https://github.com/<your-username>/claw-command-template.git
@@ -33,12 +35,12 @@ npm run dev
 ```
 
 The script looks for:
-- **OpenClaw** config files, binaries, workspace, and gateway health
-- **ZeroClaw** binary, config, workspace, and gateway health
-- **Zo API** environment tokens and filesystem markers
-- **GitHub CLI** for auto-populating `GITHUB_ALLOWED_USERS`
+- **OpenClaw** — config files, binaries, workspace, gateway health
+- **ZeroClaw** — binary, config, workspace, gateway health
+- **Zo API** — environment tokens and filesystem markers
+- **GitHub CLI** — grabs your authenticated username for `GITHUB_ALLOWED_USERS`
 
-Flags: `--auto` skips prompts. `--json` outputs results for scripting.
+Flags: `--auto` skips prompts. `--json` outputs detection results for scripting.
 
 ### Manual setup
 
@@ -47,32 +49,46 @@ git clone https://github.com/<your-username>/claw-command-template.git
 cd claw-command-template
 npm install
 cp .env.example .env.local
-# Edit .env.local with your config
+# Edit .env.local with your agent config
 npm run dev
 ```
 
 ## Authentication
 
-GitHub OAuth locks the dashboard down. Only usernames in `GITHUB_ALLOWED_USERS` can sign in.
+The dashboard uses GitHub OAuth so only you (and anyone you trust) can access it. Set `GITHUB_ALLOWED_USERS` to a comma-separated list of GitHub usernames.
 
 1. Create a GitHub OAuth App at https://github.com/settings/developers
 2. Set the callback URL to `https://YOUR_DOMAIN/api/auth/callback`
 3. Add the client ID and secret to `.env.local`
 
+If you skip this step, nobody can log in. That's intentional.
+
 ## Configuring agents
+
+The dashboard supports two types of agents:
+
+- **A primary agent** that responds via HTTP API (like Zo). Set with `ZO_API_URL` and `ZO_CLIENT_IDENTITY_TOKEN`.
+- **Up to 5 CLI agents** that respond via command line. Each one gets its own set of env vars.
 
 ### Option 1: Environment variables
 
-Define a primary API agent and up to 5 CLI agents:
+For CLI agents, prefix each variable with `AGENT_1_`, `AGENT_2_`, etc:
 
-- **Primary agent** (API-based): `ZO_API_URL`, `ZO_CLIENT_IDENTITY_TOKEN`
-- **Agent 1 through 5** (CLI-based): `AGENT_N_CLI`, `AGENT_N_WORKSPACE`, etc.
+```bash
+AGENT_1_ID=scout
+AGENT_1_NAME=Scout
+AGENT_1_CLI=openclaw agent --agent main -m '{message}' --json
+AGENT_1_PARSER=openclaw-json
+AGENT_1_HEALTH_URL=http://127.0.0.1:19001/
+AGENT_1_ICON=moon
+AGENT_1_COLOR=lavender
+```
 
-Each agent gets a name, icon, color, health URL, restart commands, and a response parser. See `.env.example` for every option.
+Each agent can have a name, icon, color, health URL, restart commands, workspace path, and a response parser. See `.env.example` for every option.
 
 ### Option 2: JSON config
 
-For full control, set `AGENTS_CONFIG` to a JSON array:
+For full control, set `AGENTS_CONFIG` to a JSON array. This overrides the `AGENT_N_*` env vars:
 
 ```json
 AGENTS_CONFIG='[
@@ -95,38 +111,42 @@ AGENTS_CONFIG='[
 
 ### Response parsers
 
+When the dashboard sends a message to a CLI agent, it needs to know how to read the response. That's what parsers do:
+
 | Parser | What it does |
 |--------|-------------|
 | `openclaw-json` | Parses `result.payloads[0].text` from JSON stdout |
-| `zeroclaw-stdout` | Strips ANSI codes from stdout |
-| `zo-api` | Calls Zo's `/zo/ask` HTTP API |
-| `custom` | Returns raw stdout as-is |
+| `zeroclaw-stdout` | Strips ANSI codes from plain text stdout |
+| `zo-api` | Calls the Zo HTTP API at `/zo/ask` |
+| `custom` | Returns raw stdout as-is (good default for most agents) |
 
-### Adding your own agent framework
+### Adding your own framework
 
 1. Add a parser case in `src/lib/agents.ts` inside `parseCliResponse()`
-2. Set `AGENT_N_PARSER=your-parser` in env
-3. Or use `custom` if your agent prints plain text
+2. Set `AGENT_1_PARSER=your-parser` in env
+3. Or use `custom` if your agent outputs plain text — no parser needed
 
 ### Icons and colors
 
-Each agent gets an icon and color in the dashboard.
+Each agent gets an icon and accent color in the UI.
 
-**Icons:** `sparkles` `moon` `bot` `terminal` `brain` `zap` `cpu` `cog`
+**Icons:** `sparkles` · `moon` · `bot` · `terminal` · `brain` · `zap` · `cpu` · `cog`
 
-**Colors:** `amber` `lavender` `rose` `green` `blue` `cyan` `orange`
+**Colors:** `amber` · `lavender` · `rose` · `green` · `blue` · `cyan` · `orange`
 
 ## Tech stack
 
-- **Framework:** Next.js 16 (App Router)
-- **Styling:** Tailwind CSS 4 + Framer Motion
-- **Auth:** GitHub OAuth with HMAC session cookies
-- **Icons:** Lucide React
-- **PWA:** Service worker + web manifest
+- **Next.js 16** with App Router and React 19
+- **Tailwind CSS 4** + Framer Motion for animations
+- **GitHub OAuth** with HMAC session cookies
+- **Lucide React** for icons
+- **PWA** with service worker and web manifest
 
 ## Design
 
-Warm dark theme. Soft colors. Rounded, tactile UI elements. Gentle spring animations. Glass morphism cards. Mobile-first down to 320px. Think Animal Crossing mission control.
+Warm dark theme with soft accent colors. Rounded corners, glass morphism cards, gentle spring animations. Mobile-first down to 320px.
+
+The vibe is Animal Crossing mission control — cozy, not cold.
 
 ## Project structure
 
@@ -134,35 +154,35 @@ Warm dark theme. Soft colors. Rounded, tactile UI elements. Gentle spring animat
 src/
 ├── app/
 │   ├── api/
-│   │   ├── agent-status/    # Health + capabilities
-│   │   ├── agent-profile/   # Config lookup
-│   │   ├── auth/            # GitHub OAuth
-│   │   ├── chat/            # Multi-agent routing
-│   │   ├── restart-agents/  # Process management
-│   │   ├── github-activity/ # GitHub API
-│   │   ├── system-health/   # CPU, memory, uptime
-│   │   ├── tasks/           # Task queue
-│   │   ├── actions/         # System commands
-│   │   ├── content-pipeline/# Content stages
-│   │   ├── workspace/       # File browser
-│   │   ├── comms/           # Logs + messages
-│   │   ├── calendar/        # Scheduled tasks
-│   │   └── health/          # Health check
-│   ├── agents/              # Agent profiles
-│   ├── chat/                # Chat UI
-│   ├── ops/                 # Operations
-│   ├── content/             # Content pipeline
-│   ├── comms/               # Communications
-│   ├── workspace/           # File browser
-│   ├── login/               # OAuth login
-│   └── layout.tsx           # Root layout + PWA
-├── components/              # UI components
+│   │   ├── agent-status/      # Agent health + capabilities
+│   │   ├── agent-profile/     # Agent config lookup
+│   │   ├── auth/              # GitHub OAuth (login/callback/logout)
+│   │   ├── chat/              # Routes messages to agents
+│   │   ├── restart-agents/    # Start/stop agent processes
+│   │   ├── github-activity/   # GitHub API integration
+│   │   ├── system-health/     # CPU, memory, uptime
+│   │   ├── tasks/             # Task queue CRUD
+│   │   ├── actions/           # System commands
+│   │   ├── content-pipeline/  # Content stage tracking
+│   │   ├── workspace/         # File browser API
+│   │   ├── comms/             # Logs and messages
+│   │   ├── calendar/          # Scheduled tasks
+│   │   └── health/            # Simple health check
+│   ├── agents/                # Agent profile cards
+│   ├── chat/                  # Multi-agent chat UI
+│   ├── ops/                   # Operations dashboard
+│   ├── content/               # Content pipeline board
+│   ├── comms/                 # Communications view
+│   ├── workspace/             # File browser
+│   ├── login/                 # OAuth login page
+│   └── layout.tsx             # Root layout + PWA meta
+├── components/                # Shared UI components
 └── lib/
-    ├── agents.ts            # Agent config (the core)
-    ├── auth.ts              # Sessions
-    ├── constants.ts         # Constants
-    ├── motion.ts            # Animation configs
-    └── utils.ts             # Utilities
+    ├── agents.ts              # Agent config system (start here)
+    ├── auth.ts                # Session management
+    ├── constants.ts           # App constants
+    ├── motion.ts              # Animation presets
+    └── utils.ts               # Utilities
 ```
 
 ## Contributing
