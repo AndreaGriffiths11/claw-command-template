@@ -46,7 +46,8 @@ export async function middleware(request: NextRequest) {
     pathname.endsWith(".svg") ||
     pathname.endsWith(".ico") ||
     pathname.endsWith(".png") ||
-    pathname.endsWith(".webmanifest")
+    pathname.endsWith(".webmanifest") ||
+    pathname === "/sw.js"
   ) {
     return NextResponse.next();
   }

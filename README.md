@@ -142,6 +142,53 @@ Each agent gets an icon and accent color in the UI.
 - **Lucide React** for icons
 - **PWA** with service worker and web manifest
 
+## Deployment
+
+This dashboard runs on the same machine as your agents. It needs Node.js and direct access to agent CLIs and processes, so static hosting (GitHub Pages, Netlify, etc.) won't work.
+
+### On your server (recommended)
+
+```bash
+npm run build
+npm start -- -p 3200
+```
+
+Put it behind a reverse proxy (nginx, Caddy) for HTTPS + custom domain. Set `APP_URL` in `.env.local` to your public URL.
+
+### On Zo Computer
+
+Register it as a service so it auto-restarts and gets an HTTPS URL:
+
+```bash
+npm run build
+zo service register --label claw-command --port 3200 --entrypoint "npm start -- -p 3200"
+```
+
+Or use the Zo dashboard at [Hosting > Services](/?t=sites&s=services).
+
+### On any VPS
+
+Works on any Linux box with Node.js 20+. Use systemd, PM2, or supervisor to keep it running:
+
+```bash
+pm2 start npm --name claw -- start -- -p 3200
+```
+
+### Docker
+
+```dockerfile
+FROM node:20-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+EXPOSE 3200
+CMD ["npm", "start", "--", "-p", "3200"]
+```
+
+> **Important:** The dashboard executes CLI commands to talk to agents. Mount agent binaries and workspaces into the container, or run in host network mode.
+
 ## Design
 
 Warm dark theme with soft accent colors. Rounded corners, glass morphism cards, gentle spring animations. Mobile-first down to 320px.
