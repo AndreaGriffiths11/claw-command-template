@@ -1,127 +1,262 @@
-# Claw Command Template
+# Agent Setup Guide for Claw Command Center
 
-A multi-agent dashboard built with Next.js 16, TypeScript 5, and Tailwind CSS 4. It monitors, chats with, and manages AI agents from a single web UI. Agents connect via CLI commands or HTTP APIs.
+If you're reading this, you're an AI agent helping a user set up the Claw Command Center dashboard. This guide tells you exactly what to do.
 
-You are helping the user set up and customize this project. Follow the instructions below.
+## What This Is
 
-## Setup
+Claw Command Center is a web dashboard that lets users monitor and chat with multiple AI agents (like you!) from a single interface. Think of it as mission control for AI agents.
+
+## Your Goal
+
+Help the user clone, configure, and deploy this dashboard. Then they'll be able to chat with you through a cozy web interface instead of just the terminal.
+
+## Prerequisites Check
+
+First, verify the user has:
+
+- [ ] Node.js 20+ installed (`node --version`)
+- [ ] Git installed (`git --version`)
+- [ ] One or more agents already running (OpenClaw, ZeroClaw, or Zo API access)
+
+If missing, help them install Node.js 20+ first.
+
+## Step-by-Step Setup
+
+### Step 1: Clone and Install
 
 ```bash
+cd /home/workspace  # or wherever they keep projects
+git clone https://github.com/AndreaGriffiths11/claw-command-template.git
+cd claw-command-template
 npm install
+```
+
+### Step 2: Run Setup Script
+
+The setup script auto-detects installed agents. Run it:
+
+```bash
+node scripts/setup.js
+```
+
+**What the script does:**
+- Scans for OpenClaw configs (`~/.openclaw/openclaw.json`)
+- Scans for ZeroClaw configs (`~/.zeroclaw/config.toml`)
+- Checks for Zo API tokens in environment
+- Detects agent health endpoints on localhost
+- Generates `.env.local` with all configurations
+
+**Interactive prompts you'll see:**
+- GitHub OAuth setup questions (they'll need to create an OAuth app)
+- Confirmation of detected agents
+
+**If the user wants you to handle it:**
+```bash
 node scripts/setup.js --auto
-npm run build && npm start
 ```
 
-The setup script auto-detects installed agents (OpenClaw, ZeroClaw, Zo API) and generates `.env.local`. Use `--json` for machine-readable output. If no agents are detected, it creates `.env.local` with auth placeholders to fill in manually.
+### Step 3: Verify Security Configuration
 
-Manual alternative: `cp .env.example .env.local` and edit directly.
+⚠️ **CRITICAL: Check that agents bind to localhost only**
 
-## Build and Validate
+For **OpenClaw** agents:
+```bash
+cat ~/.openclaw/openclaw.json | jq '.gateway.bind'
+```
+Should return: `"127.0.0.1"` or `"localhost"`
+
+If it returns `"0.0.0.0"` or is missing, fix it:
+```bash
+# Edit the config and set:
+# "gateway": { "bind": "127.0.0.1", "port": 19001 }
+```
+
+For **ZeroClaw** agents:
+```bash
+grep "host" ~/.zeroclaw/config.toml
+```
+Should show: `host = "127.0.0.1"`
+
+**Why this matters:** Agents should NEVER be publicly accessible. Only the dashboard gets a public URL. The dashboard proxies requests to agents via localhost.
+
+### Step 4: Configure GitHub OAuth
+
+The user needs a GitHub OAuth app for authentication. Help them:
+
+1. Go to https://github.com/settings/developers
+2. Click "New OAuth App"
+3. Set:
+   - **Application name**: Claw Command Center (or whatever they prefer)
+   - **Homepage URL**: Their dashboard URL (e.g., `https://claw-command-center-USERNAME.zocomputer.io`)
+   - **Authorization callback URL**: `https://claw-command-center-USERNAME.zocomputer.io/api/auth/callback`
+4. Click "Register application"
+5. Copy the **Client ID** and **Client Secret**
+6. Add to `.env.local`:
+   ```
+   GITHUB_CLIENT_ID=Ov23ct...
+   GITHUB_CLIENT_SECRET=b97305e...
+   GITHUB_ALLOWED_USERS=their-github-username
+   ```
+
+### Step 5: Build and Deploy
+
+**Option A: On Zo Computer (recommended)**
+
+Build and register as a service:
+```bash
+npm run build
+zo service register --label claw-command --port 3200 --entrypoint "npm start -- -p 3200"
+```
+
+⚠️ **ONLY register the dashboard. DO NOT register agents as services.**
+
+The dashboard will get an HTTPS URL like `https://claw-command-center-USERNAME.zocomputer.io`. Agents stay on `127.0.0.1` (localhost only).
+
+**Option B: Manual server deployment**
+```bash
+npm run build
+npm start -- -p 3200
+```
+
+Put behind nginx/Caddy for HTTPS.
+
+**Option C: Docker**
+```bash
+docker build -t claw-command .
+docker run -p 3200:3200 -v /path/to/agent/workspaces:/agent-workspaces claw-command
+```
+
+### Step 6: Verify Everything Works
+
+1. **Check dashboard loads**: Visit the HTTPS URL
+2. **Test login**: Should redirect to GitHub OAuth
+3. **Check agent status**: Dashboard should show green dots for running agents
+4. **Test chat**: Send a message to each agent through the chat interface
+
+## Configuration Reference
+
+### Environment Variables (`.env.local`)
+
+**Required:**
+- `SESSION_SECRET` — Random 64-char hex for cookie signing
+- `GITHUB_CLIENT_ID` — From OAuth app
+- `GITHUB_CLIENT_SECRET` — From OAuth app  
+- `GITHUB_ALLOWED_USERS` — Comma-separated GitHub usernames allowed to access
+
+**For each CLI agent (AGENT_1_*, AGENT_2_*, etc.):**
+- `AGENT_N_ID` — Unique identifier (e.g., "luna", "rusty")
+- `AGENT_N_NAME` — Display name
+- `AGENT_N_CLI` — Command to send message (use `{message}` placeholder)
+- `AGENT_N_PARSER` — How to parse response: `openclaw-json`, `zeroclaw-stdout`, or `custom`
+- `AGENT_N_HEALTH_URL` — Must use `http://127.0.0.1:PORT/` (localhost only!)
+- `AGENT_N_KILL_CMD` — Command to stop agent (e.g., `pkill -9 openclaw`)
+- `AGENT_N_START_CMD` — Command to start agent (e.g., `nohup openclaw > /dev/shm/openclaw.log 2>&1 &`)
+
+**For Zo API integration:**
+- `ZO_API_URL` — Usually `https://api.zo.computer/zo/ask`
+- `ZO_CLIENT_IDENTITY_TOKEN` — From user's Zo environment
+
+### Response Parsers
+
+Tell the dashboard how to read agent responses:
+
+| Parser | Use When | Example Output |
+|--------|----------|---------------|
+| `openclaw-json` | Agent returns JSON with nested response | `{"result":{"payloads":[{"text":"Hello"}]}}` |
+| `zeroclaw-stdout` | Agent prints plain text with ANSI codes | `[timestamp] INFO: Hello` |
+| `custom` | Agent prints plain text | `Hello` |
+| `zo-api` | Using Zo's HTTP API | (API response) |
+
+## Common Issues
+
+### "Gateway not responding" in setup
+- Agent isn't running — start it first
+- Wrong health port — check what port the agent's gateway uses
+- Firewall blocking localhost — rare, but check `curl http://127.0.0.1:PORT/`
+
+### "Unauthorized" when testing chat
+- GitHub OAuth not configured — check `.env.local` has all OAuth values
+- User not in `GITHUB_ALLOWED_USERS` — add their GitHub username
+
+### Agents show red/offline status
+- Agent process crashed — check `ps aux | grep agentname`
+- Wrong health URL in config — verify `AGENT_N_HEALTH_URL` matches actual port
+- Agent bound to wrong interface — ensure `127.0.0.1` not `0.0.0.0`
+
+### Chat messages timeout
+- Agent CLI hanging — test the command manually: `openclaw agent -m 'test' --json`
+- Parser mismatch — check that output format matches chosen parser
+
+## Security Checklist
+
+Before finishing, verify:
+
+- [ ] All agent health URLs use `127.0.0.1` (not `0.0.0.0` or public IPs)
+- [ ] No agents are registered as `zo service` (only the dashboard)
+- [ ] No reverse proxy routes directly to agent ports
+- [ ] `GITHUB_ALLOWED_USERS` is set (dashboard requires auth)
+- [ ] `SESSION_SECRET` is a random 64-char hex string
+
+## After Setup
+
+Tell the user:
+
+1. **Bookmark the dashboard URL** — they'll use this daily
+2. **Install as PWA** — On mobile: "Add to Home Screen" for app-like experience
+3. **Try the "All Agents" chat** — Message all agents at once with `/all`
+4. **Check the Ops tab** — View tasks, calendar, and system health
+5. **Voice input works** — Space bar to toggle speech-to-text (Chrome only)
+
+## Agent-Specific Notes
+
+### For OpenClaw Agents
+- Default health port: 19001
+- CLI format: `openclaw agent --agent main -m '{message}' --json`
+- Workspace usually at `~/.openclaw/workspace`
+- Config at `~/.openclaw/openclaw.json`
+
+### For ZeroClaw Agents
+- Default health port: 8080
+- CLI format: `zeroclaw agent -m '{message}'`
+- Workspace usually at `~/.zeroclaw/workspace`
+- Config at `~/.zeroclaw/config.toml`
+
+### For Zo API
+- No local process needed — uses HTTP API
+- Requires `ZO_CLIENT_IDENTITY_TOKEN` from user's Zo environment
+- No health check (always "available" if token is valid)
+
+## Quick Command Reference
 
 ```bash
-npm run build    # production build — this is the primary validation step
-npm run dev      # dev server with hot reload
-npm run lint     # ESLint
+# Check if agents are running
+curl http://127.0.0.1:19001/        # OpenClaw
+curl http://127.0.0.1:8080/health  # ZeroClaw
+
+# Test agent CLI
+openclaw agent --agent main -m 'Hello' --json
+zeroclaw agent -m 'Hello'
+
+# Restart agents
+pkill -9 openclaw && nohup openclaw > /dev/shm/openclaw.log 2>&1 &
+pkill -9 zeroclaw && nohup zeroclaw daemon > /dev/shm/zeroclaw.log 2>&1 &
+
+# Check dashboard logs
+tail -f /dev/shm/claw-command-center.log
+tail -f /dev/shm/claw-command-center_err.log
+
+# Re-run setup if needed
+node scripts/setup.js
 ```
 
-There is no test suite. A clean `npm run build` with zero TypeScript errors confirms correctness.
+## Need Help?
 
-## Authentication (required)
+- Dashboard issues: Check `/dev/shm/claw-command-center_err.log`
+- Agent issues: Check `/dev/shm/openclaw.log` or `/dev/shm/zeroclaw.log`
+- Security questions: See README.md Security section
+- Feature requests: File an issue on GitHub
 
-GitHub OAuth with username allowlist. Four env vars must be set before the app will work:
+---
 
-- `SESSION_SECRET` — random hex string, generate with `openssl rand -hex 32`
-- `GITHUB_CLIENT_ID` — from a GitHub OAuth App
-- `GITHUB_CLIENT_SECRET` — from the same app
-- `GITHUB_ALLOWED_USERS` — comma-separated GitHub usernames
-
-OAuth callback URL: `https://YOUR_DOMAIN/api/auth/callback`
-
-Auth is enforced by middleware (`src/middleware.ts`). Every route except `/login`, `/api/auth/*`, and `/api/health` requires a valid session cookie.
-
-## Configuring Agents
-
-Up to 5 CLI agents plus one primary API agent. Each CLI agent needs an `AGENT_N_` prefixed set of env vars (N = 1 through 5).
-
-Required per agent:
-
-| Variable | Purpose |
-|----------|---------|
-| `AGENT_N_CLI` | Shell command to invoke the agent. `{message}` is replaced with user input |
-| `AGENT_N_PARSER` | How to read stdout: `openclaw-json`, `zeroclaw-stdout`, `custom` |
-
-Optional per agent: `AGENT_N_ID`, `AGENT_N_NAME`, `AGENT_N_HEALTH_URL`, `AGENT_N_WORKSPACE`, `AGENT_N_KILL_CMD`, `AGENT_N_START_CMD`, `AGENT_N_ICON`, `AGENT_N_COLOR`, `AGENT_N_FRAMEWORK`, `AGENT_N_PERSONALITY_FILES`, `AGENT_N_MEMORY_DIR`, `AGENT_N_SKILLS_DIR`, `AGENT_N_SCRIPTS_DIR`.
-
-For full control, set `AGENTS_CONFIG` to a JSON array matching the `AgentConfig` interface in `src/lib/agents.ts`. This overrides all `AGENT_N_*` vars.
-
-See `.env.example` for every available variable with descriptions.
-
-### Parsers
-
-| Parser | Stdout format | Behavior |
-|--------|---------------|----------|
-| `openclaw-json` | JSON object | Extracts `result.payloads[0].text` |
-| `zeroclaw-stdout` | Text with ANSI codes | Strips escape sequences and log lines |
-| `zo-api` | N/A (HTTP) | POSTs to the Zo API endpoint |
-| `custom` | Plain text | Returns stdout as-is. Safe default for any agent |
-
-Add new parsers in `src/lib/agents.ts` → `parseCliResponse()`.
-
-## Architecture
-
-The core file is `src/lib/agents.ts`. It handles agent config parsing, CLI execution, response parsing, and health checks.
-
-```
-src/
-  app/
-    api/
-      chat/route.ts            # sends user messages to agents via CLI or API
-      agent-status/route.ts    # health-checks all configured agents
-      agent-profile/route.ts   # reads agent metadata, personality files, skills
-      restart-agents/route.ts  # kills and restarts agent processes
-      auth/                    # GitHub OAuth (login, callback, logout)
-      system-health/route.ts   # CPU, memory, uptime from /proc
-      workspace/route.ts       # file browser for agent workspaces
-      tasks/route.ts           # task queue CRUD
-    chat/page.tsx              # multi-agent chat with voice input
-    agents/page.tsx            # agent profile cards and comparison
-    ops/page.tsx               # operations dashboard
-    login/page.tsx             # OAuth login page
-  middleware.ts                # auth gate — redirects unauthenticated requests
-  lib/
-    agents.ts                  # CORE: config, CLI exec, parsing, health
-    auth.ts                    # HMAC session signing and verification
-    motion.ts                  # Framer Motion spring presets
-    constants.ts               # app-wide constants
-    utils.ts                   # shared utilities
-```
-
-## Code Conventions
-
-- Next.js App Router. API routes use `route.ts`. Pages use `page.tsx`. No `pages/` directory.
-- Server components by default. Only add `"use client"` when the component needs browser APIs or interactivity.
-- Tailwind CSS utility classes. Dark theme with warm accent colors. Rounded corners (16-20px). Glass morphism with backdrop blur.
-- Framer Motion for animations. Add `as const` to `type: "spring"` in transition objects for TypeScript compatibility.
-- The aesthetic is warm and cozy (Animal Crossing), not cyberpunk. Avoid neon, sharp edges, or cold palettes.
-- Icons: `sparkles`, `moon`, `bot`, `terminal`, `brain`, `zap`, `cpu`, `cog` (Lucide React).
-- Colors: `amber`, `lavender`, `rose`, `green`, `blue`, `cyan`, `orange`.
-
-## Security Rules
-
-- All agent gateways must bind to `127.0.0.1`. Never expose agent ports to the public internet.
-- The dashboard is the only public entry point. Agents sit behind it.
-- Do not register agents as public services (e.g. via reverse proxy or `zo service register`). Only register the dashboard itself.
-- Never commit `.env.local`. It contains OAuth secrets.
-- `GITHUB_ALLOWED_USERS` is the access gate. Do not remove or bypass it.
-- User messages are interpolated into CLI commands via `{message}`. The `askAgent()` function escapes single quotes, but treat all user input as untrusted.
-- Do not create API routes that skip auth. Middleware enforces this, but API routes should also call `isAuthenticated()` from `src/lib/auth.ts` as defense in depth.
-
-## Deployment
-
-This dashboard must run on the same machine as the agents it manages (it executes local CLI commands). Static hosting will not work.
-
-```bash
-npm run build && npm start -- -p 3200
-```
-
-Put behind a reverse proxy (nginx, Caddy) for HTTPS. Set `APP_URL` in `.env.local` to the public URL.
+**Remember**: Your job is to make this seamless for the user. They shouldn't have to think about localhost bindings or OAuth flows — that's what you're for.
+>>>>>>> origin/security-docs-update

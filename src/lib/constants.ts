@@ -6,8 +6,6 @@ export const NAV_ITEMS = [
   { label: "Agents", href: "/agents", icon: "bot" },
   { label: "Chat", href: "/chat", icon: "message-circle" },
   { label: "Content", href: "/content", icon: "pen-tool" },
-  { label: "Comms", href: "/comms", icon: "mail" },
-  { label: "Projects", href: "/projects", icon: "folder-git-2" },
   { label: "Workspace", href: "/workspace", icon: "hard-drive" },
 ] as const;
 
