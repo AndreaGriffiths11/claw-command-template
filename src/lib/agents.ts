@@ -74,7 +74,7 @@ function getAgentsFromEnv(): AgentConfig[] {
     });
   }
 
-  for (let i = 1; i <= 5; i++) {
+  for (let i = 1; i <= 2; i++) {
     const prefix = `AGENT_${i}`;
     const cli = process.env[`${prefix}_CLI`];
     if (!cli) continue;

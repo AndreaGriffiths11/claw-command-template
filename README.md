@@ -13,7 +13,6 @@ Built with Next.js 16. Warm, cozy aesthetic. Not another cyberpunk terminal.
 - Real-time status for all your agents in one view
 - Chat interface that routes messages to any agent (or all of them at once)
 - Restart controls from the browser. No more `pkill` over SSH.
-- Content pipeline tracker (drafts, review, published)
 - File browser across agent workspaces
 - System health monitoring (CPU, memory, uptime)
 - PWA support: install it on your phone's home screen
@@ -225,16 +224,12 @@ src/
 │   │   ├── system-health/     # CPU, memory, uptime
 │   │   ├── tasks/             # Task queue CRUD
 │   │   ├── actions/           # System commands
-│   │   ├── content-pipeline/  # Content stage tracking
 │   │   ├── workspace/         # File browser API
-│   │   ├── comms/             # Logs and messages
 │   │   ├── calendar/          # Scheduled tasks
 │   │   └── health/            # Simple health check
 │   ├── agents/                # Agent profile cards
 │   ├── chat/                  # Multi-agent chat UI
 │   ├── ops/                   # Operations dashboard
-│   ├── content/               # Content pipeline board
-│   ├── comms/                 # Communications view
 │   ├── workspace/             # File browser
 │   ├── login/                 # OAuth login page
 │   └── layout.tsx             # Root layout + PWA meta
@@ -245,6 +240,16 @@ src/
     ├── constants.ts           # App constants
     ├── motion.ts              # Animation presets
     └── utils.ts               # Utilities
+```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+MIT
+   └── utils.ts               # Utilities
 ```
 
 ## Contributing
