@@ -259,4 +259,3 @@ node scripts/setup.js
 ---
 
 **Remember**: Your job is to make this seamless for the user. They shouldn't have to think about localhost bindings or OAuth flows — that's what you're for.
->>>>>>> origin/security-docs-update
