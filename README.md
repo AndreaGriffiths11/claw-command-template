@@ -155,7 +155,18 @@ Each agent gets an icon and accent color in the UI.
 
 ## Deployment
 
-This dashboard runs on the same machine as your agents. It needs Node.js and direct access to agent CLIs and processes, so static hosting (GitHub Pages, Netlify, etc.) won't work.
+**Dashboard is central. Agents are distributed.**
+
+The dashboard runs on one central server (needs Node.js and the dashboard codebase). Agents can be anywhere:
+
+- **Localhost** — agents on the same machine as the dashboard
+- **Home server** — agents behind Tailscale, dashboard reaches them via private IPs
+- **Cloud** — agents on Modal, RunPod, or any VPS with a health endpoint
+- **Mixed** — some agents local, some remote, all unified in one UI
+
+The dashboard routes messages to agents via CLI commands (for local agents) or HTTP APIs (for remote agents). Configure each agent's location independently—there's no requirement that agents run on the same machine as the dashboard.
+
+Static hosting (GitHub Pages, Netlify, etc.) won't work because the dashboard needs to execute CLI commands and maintain server-side sessions.
 
 ### On your server (recommended)
 
@@ -240,16 +251,6 @@ src/
     ├── constants.ts           # App constants
     ├── motion.ts              # Animation presets
     └── utils.ts               # Utilities
-```
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## License
-
-MIT
-   └── utils.ts               # Utilities
 ```
 
 ## Contributing
