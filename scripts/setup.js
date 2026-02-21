@@ -154,6 +154,12 @@ function detectOpenClaw() {
   if (config) {
     model = config?.agents?.defaults?.model?.primary || config?.default_model || "unknown";
     if (model !== "unknown") found(`Model: ${model}`);
+    
+    // Security check: warn if gateway is not bound to localhost
+    if (config?.gateway?.bind && config.gateway.bind !== "127.0.0.1" && config.gateway.bind !== "localhost") {
+      warn(`OpenClaw gateway bound to ${config.gateway.bind} — should be 127.0.0.1 for security`);
+      info(`Edit ${configPath} and set gateway.bind to "127.0.0.1"`);
+    }
   }
 
   // Check health
@@ -264,6 +270,13 @@ function detectZeroClaw() {
       model = toml.get("default_model") || "unknown";
       provider = toml.get("default_provider") || "unknown";
       if (model !== "unknown") found(`Model: ${model} (${provider})`);
+      
+      // Security check: warn if gateway is not bound to localhost
+      const hostMatch = toml.raw.match(/host\s*=\s*"([^"]+)"/);
+      if (hostMatch && hostMatch[1] !== "127.0.0.1" && hostMatch[1] !== "localhost") {
+        warn(`ZeroClaw gateway bound to ${hostMatch[1]} — should be 127.0.0.1 for security`);
+        info(`Edit ${configPath} and set gateway.host to "127.0.0.1"`);
+      }
     }
   }
 
@@ -567,6 +580,11 @@ async function main() {
   log("");
   log(`  3. Start the dashboard:`);
   log(`     ${c.green}npm run build && npm start${c.reset}`);
+  log("");
+  log(`  ${c.bold}Security Reminder:${c.reset}`);
+  log("");
+  log(`  - Ensure that all agent gateways are bound to localhost (127.0.0.1)`);
+  log(`  - Avoid exposing agent APIs to the public internet`);
   log("");
 }
 

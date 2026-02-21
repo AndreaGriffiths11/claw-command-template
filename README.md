@@ -63,6 +63,18 @@ The dashboard uses GitHub OAuth so only you (and anyone you trust) can access it
 
 If you skip this step, nobody can log in. That's intentional.
 
+## Security
+
+**Agents stay on localhost. The dashboard is the only public entry point.**
+
+Your AI agents (OpenClaw, ZeroClaw, etc.) should bind to `127.0.0.1` (localhost only), not `0.0.0.0`. The dashboard acts as a secure gateway:
+
+- External users → GitHub OAuth → Dashboard → Local CLI/HTTP → Agents
+- Agents are **never** directly exposed to the internet
+- Health checks use `http://127.0.0.1:PORT/` (localhost only)
+
+**⚠️ Warning: Do NOT register your agents as public services.** Using `zo service register` or reverse proxies that expose agent ports bypasses the dashboard's authentication. Only the dashboard should have a public URL.
+
 ## Configuring agents
 
 The dashboard supports two types of agents:
@@ -157,12 +169,15 @@ Put it behind a reverse proxy (nginx, Caddy) for HTTPS + custom domain. Set `APP
 
 ### On Zo Computer
 
-Register it as a service so it auto-restarts and gets an HTTPS URL:
+Register **only the dashboard** as a service. Keep agents on localhost:
 
 ```bash
 npm run build
+# Register ONLY the dashboard, NOT your agents
 zo service register --label claw-command --port 3200 --entrypoint "npm start -- -p 3200"
 ```
+
+⚠️ **Never run `zo service register` for OpenClaw/ZeroClaw directly.** This creates public URLs that bypass authentication. The dashboard is your secure gateway.
 
 Or use the Zo dashboard at [Hosting > Services](/?t=sites&s=services).
 
