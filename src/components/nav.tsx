@@ -4,14 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
-  Home, Activity, Bot, MessageCircle, PenTool, Mail,
-  FolderGit2, HardDrive, Moon, Sparkles,
+  Home, Activity, Bot, MessageCircle, PenTool, HardDrive, Moon, Sparkles,
 } from "lucide-react";
 
 const icons: Record<string, React.ComponentType<{ className?: string }>> = {
   home: Home, activity: Activity, bot: Bot,
-  "message-circle": MessageCircle, "pen-tool": PenTool,
-  mail: Mail, "folder-git-2": FolderGit2, "hard-drive": HardDrive,
+  "message-circle": MessageCircle, "pen-tool": PenTool, "hard-drive": HardDrive,
 };
 
 const NAV_ITEMS = [
@@ -20,7 +18,6 @@ const NAV_ITEMS = [
   { label: "Agents", href: "/agents", icon: "bot" },
   { label: "Chat", href: "/chat", icon: "message-circle" },
   { label: "Content", href: "/content", icon: "pen-tool" },
-  { label: "Comms", href: "/comms", icon: "mail" },
   { label: "Workspace", href: "/workspace", icon: "hard-drive" },
 ];
 
