@@ -1,6 +1,6 @@
 # 🦞⚡️Claw Command Template
 
-A dashboard for people running multiple AI agents on one server. Instead of SSH-ing in and checking each one, you get a single UI that talks to all of them.
+A dashboard for people running multiple AI agents on **one or more servers**. Instead of SSH-ing into each machine to check every agent, you get a single UI that talks to all of them — whether they're all local or distributed across machines.
 
 Built with Next.js 16. Warm, cozy aesthetic. Not another cyberpunk terminal.
 
@@ -73,6 +73,74 @@ Your AI agents (OpenClaw, ZeroClaw, etc.) should bind to `127.0.0.1` (localhost 
 - Health checks use `http://127.0.0.1:PORT/` (localhost only)
 
 **⚠️ Warning: Do NOT register your agents as public services.** Using `zo service register` or reverse proxies that expose agent ports bypasses the dashboard's authentication. Only the dashboard should have a public URL.
+
+## Architecture Considerations
+
+This template works with agents all on one machine, or spread across multiple machines. Here's what actually works:
+
+### Single-server setup (simplest)
+
+All agents run on the same machine as the dashboard. Each agent binds to `127.0.0.1` on a different port. The dashboard talks to them via localhost.
+
+```
+┌─────────────────────────────────────┐
+│           Your Server               │
+│  ┌─────────────┐  ┌─────────────┐  │
+│  │ Dashboard   │  │ Agent 1     │  │
+│  │ (public)    │──│ (localhost) │  │
+│  └─────────────┘  └─────────────┘  │
+│         │         ┌─────────────┐  │
+│         └────────→│ Agent 2     │  │
+│                   │ (localhost) │  │
+│                   └─────────────┘  │
+└─────────────────────────────────────┘
+```
+
+**Pros:** Simple, fast, no network latency between dashboard and agents  
+**Cons:** Single point of failure, limited by one machine's resources
+
+### Distributed setup with VPN tunneling
+
+Run the dashboard on one machine, agents on others. Use a VPN like Tailscale so the dashboard sees remote agents as if they're local.
+
+**Real example: homeclaw on a Windows server**
+
+A user runs the dashboard on their Linux box (Zo Computer). They have a Windows server at home running an OpenClaw agent. Both machines are on the same Tailscale network:
+
+```
+┌─────────────────┐     Tailscale VPN      ┌─────────────────┐
+│   Linux Server  │←──────────────────────→│  Windows Server │
+│  ┌───────────┐  │   (encrypted mesh)     │  ┌───────────┐  │
+│  │ Dashboard │  │                        │  │  homeclaw │  │
+│  │           │──┼────────────────────────┼──→│  (agent)  │  │
+│  └───────────┘  │  http://100.x.x.x:19001  │  └───────────┘  │
+└─────────────────┘                        └─────────────────┘
+```
+
+**How it's configured:**
+1. Install Tailscale on both machines, authenticate to the same tailnet
+2. On the Windows server, run OpenClaw bound to the Tailscale interface:
+   ```json
+   // ~/.openclaw/openclaw.json
+   {
+     "gateway": {
+       "bind": "100.x.x.x",
+       "port": 19001
+     }
+   }
+   ```
+3. On the dashboard server, configure the agent to use the Tailscale IP:
+   ```bash
+   AGENT_1_HEALTH_URL=http://100.x.x.x:19001/
+   AGENT_1_CLI="curl -s -X POST http://100.x.x.x:19001/api/chat -d '{message}'"
+   ```
+
+**Pros:** Scale across machines, separate concerns (dashboard vs compute), agents can run where they make sense (Windows for Windows-only tools)  
+**Cons:** Network dependency, slightly more latency, VPN setup required
+
+**What works:** Tailscale, WireGuard, ZeroTier, or any mesh VPN that gives you stable IPs between machines. If the machines can ping each other on private IPs, this setup works.
+
+**What doesn't work:** Trying to expose agent ports publicly without a VPN. Don't do that. Use a tunnel.
 
 ## Configuring agents
 
