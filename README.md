@@ -60,6 +60,33 @@ GitHub OAuth. Set `GITHUB_ALLOWED_USERS` to comma-separated GitHub usernames.
 
 Skip this and nobody can log in. That's the point.
 
+## Architecture
+
+**One dashboard. Agents anywhere.**
+
+The dashboard runs on a single central server. Agents (AGENT_1, AGENT_2, AGENT_3, etc.) can run anywhere:
+
+- **localhost** — Same machine as the dashboard
+- **Home server** — Behind Tailscale, WireGuard, or ZeroTier
+- **Cloud providers** — Modal, Railway, AWS, GCP, etc.
+- **Edge devices** — Raspberry Pi, NUC, whatever
+
+```
+┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
+│   Dashboard     │────▶│  AGENT_1        │     │  AGENT_2        │
+│   (central)     │     │  (localhost)    │     │  (home server   │
+│                 │────▶│                 │     │   via Tailscale)│
+└─────────────────┘     └─────────────────┘     └─────────────────┘
+        │
+        ▼
+┌─────────────────┐     ┌─────────────────┐
+│  AGENT_3        │     │  AGENT_4        │
+│  (Modal cloud)  │     │  (Raspberry Pi) │
+└─────────────────┘     └─────────────────┘
+```
+
+The dashboard proxies all requests. Agents never need public IPs — just a route from the dashboard server.
+
 ## Security
 
 **Agents stay on localhost. The dashboard is the only public entry point.**
