@@ -8,22 +8,14 @@ Built with Next.js 16. Warm aesthetic. Not another cyberpunk terminal (if neon d
 
 ## What it does
 
-- Shows agent status in one view
+- Real-time status for all your agents in one view
 - Chat with any agent (or all at once)
 - Restart agents from the browser — no more `pkill` over SSH
-- Browse agent workspaces
-- Monitor CPU, memory, uptime
-- Works as a PWA on mobile
-
-- Real-time status for all your agents in one view
-- Chat interface that routes messages to any agent (or all of them at once)
-- Restart controls from the browser. No more `pkill` over SSH.
 - File browser across agent workspaces
 - System health monitoring (CPU, memory, uptime)
-- PWA support: install it on your phone's home screen
+- PWA support — install on your phone's home screen
 
 Works with [OpenClaw](https://openclaw.ai), [ZeroClaw](https://github.com/nicholasgasior/zeroclaw), [LangChain](https://www.langchain.com/), or anything that prints to stdout.
-Supports OpenClaw, ZeroClaw, LangChain, or anything that prints to stdout.
 
 ## Quick start
 
@@ -144,7 +136,7 @@ Linux Server ←──Tailscale──→ Windows Server
 
 **Primary agent** (HTTP API): Set `ZO_API_URL` and `ZO_CLIENT_IDENTITY_TOKEN`.
 
-**CLI agents** (up to 3): Each gets prefixed env vars.
+**CLI agents** (unlimited, prefixed `AGENT_1_`, `AGENT_2_`, etc.): Each agent gets its own set of env vars. Modify the loop in `src/lib/agents.ts` to support more than 2 if needed. (Default template ships with 2 as a minimal example, but production deployments often run 4+ agents.)
 
 ### Environment variables
 
