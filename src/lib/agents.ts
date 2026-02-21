@@ -50,8 +50,16 @@ function getAgentsFromEnv(): AgentConfig[] {
   const raw = process.env.AGENTS_CONFIG;
   if (raw) {
     try {
-      return JSON.parse(raw);
-    } catch {}
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) {
+        throw new Error("AGENTS_CONFIG must be a JSON array");
+      }
+      return parsed;
+    } catch (err) {
+      console.error("Failed to parse AGENTS_CONFIG:", err);
+      console.error("Invalid JSON or format. AGENTS_CONFIG must be a valid JSON array of agent configs.");
+      return [];
+    }
   }
 
   const agents: AgentConfig[] = [];
@@ -74,7 +82,8 @@ function getAgentsFromEnv(): AgentConfig[] {
     });
   }
 
-  for (let i = 1; i <= 2; i++) {
+  // Support up to AGENT_5 (easily extensible)
+  for (let i = 1; i <= 5; i++) {
     const prefix = `AGENT_${i}`;
     const cli = process.env[`${prefix}_CLI`];
     if (!cli) continue;

@@ -2,15 +2,28 @@ import { NextRequest, NextResponse } from "next/server";
 import { readFile, writeFile, mkdir } from "fs/promises";
 import { join } from "path";
 import { getAgent, getAgents, askAgent, askZoApi } from "@/lib/agents";
+import { getConfig } from "@/lib/config";
 
-const DATA_DIR = process.env.DATA_DIR || join(process.cwd(), "data");
-const TASKS_FILE = join(DATA_DIR, "tasks.json");
+// Rate limiter: track requests per user (simple in-memory, per-process)
+const requestLog = new Map<string, number[]>();
+const RATE_LIMIT_WINDOW = 60000; // 1 minute
+const RATE_LIMIT_MAX = 30; // 30 requests per minute
 
-const SYSTEM_PROMPT_TEMPLATE = process.env.CHAT_SYSTEM_PROMPT ||
-  "This message is coming from the user through the command center chat. Respond concisely and helpfully. Keep responses short and conversational.";
+function checkRateLimit(clientId: string): boolean {
+  const now = Date.now();
+  let requests = requestLog.get(clientId) || [];
+  requests = requests.filter((t) => now - t < RATE_LIMIT_WINDOW);
+  if (requests.length >= RATE_LIMIT_MAX) {
+    return false;
+  }
+  requests.push(now);
+  requestLog.set(clientId, requests);
+  return true;
+}
 
 function buildPrompt(userMessage: string, history: string): string {
-  return `${SYSTEM_PROMPT_TEMPLATE}\n\nPrevious chat context:\n${history}\n\nUser's message: ${userMessage}`;
+  const config = getConfig();
+  return `${config.chatSystemPrompt}\n\nPrevious chat context:\n${history}\n\nUser's message: ${userMessage}`;
 }
 
 function formatHistory(messages: { role: string; content: string; agent?: string }[]): string {
@@ -26,10 +39,14 @@ function formatHistory(messages: { role: string; content: string; agent?: string
 
 async function logTask(agent: string, message: string, aiReply: string) {
   try {
-    await mkdir(DATA_DIR, { recursive: true });
+    const config = getConfig();
+    const dataDir = config.dataDir;
+    const tasksFile = join(process.cwd(), dataDir, "tasks.json");
+    await mkdir(dataDir, { recursive: true });
+
     let tasks = [];
     try {
-      const data = await readFile(TASKS_FILE, "utf-8");
+      const data = await readFile(tasksFile, "utf-8");
       tasks = JSON.parse(data);
     } catch {}
 
@@ -43,7 +60,12 @@ async function logTask(agent: string, message: string, aiReply: string) {
       aiReply,
     });
 
-    await writeFile(TASKS_FILE, JSON.stringify(tasks, null, 2));
+    // Prevent infinite growth: keep only last 1000 tasks
+    if (tasks.length > 1000) {
+      tasks = tasks.slice(-1000);
+    }
+
+    await writeFile(tasksFile, JSON.stringify(tasks, null, 2));
   } catch (err) {
     console.error("Failed to log task:", err);
   }
@@ -51,6 +73,15 @@ async function logTask(agent: string, message: string, aiReply: string) {
 
 export async function POST(req: NextRequest) {
   try {
+    // Rate limiting
+    const clientId = req.headers.get("x-forwarded-for") || req.headers.get("user-agent") || "unknown";
+    if (!checkRateLimit(clientId)) {
+      return NextResponse.json(
+        { error: "Rate limit exceeded. Max 30 requests per minute." },
+        { status: 429 }
+      );
+    }
+
     const { messages, agent: agentId } = await req.json();
 
     if (!messages || !Array.isArray(messages)) {
@@ -60,6 +91,10 @@ export async function POST(req: NextRequest) {
     const lastUserMsg = [...messages].reverse().find((m: { role: string }) => m.role === "user");
     if (!lastUserMsg) {
       return NextResponse.json({ error: "no user message" }, { status: 400 });
+    }
+
+    if (!agentId) {
+      return NextResponse.json({ error: "agent required" }, { status: 400 });
     }
 
     const history = formatHistory(messages.slice(0, -1));
@@ -73,7 +108,8 @@ export async function POST(req: NextRequest) {
               return { id: a.id, reply: await askZoApi(buildPrompt(lastUserMsg.content, history)) };
             }
             return { id: a.id, reply: await askAgent(a, lastUserMsg.content) };
-          } catch {
+          } catch (err) {
+            console.error(`Agent ${a.id} error:`, err);
             return { id: a.id, reply: `${a.name} unavailable` };
           }
         })
@@ -99,10 +135,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: `Unknown agent: ${agentId}` }, { status: 400 });
     }
 
-    if (agentConfig.cliResponseParser === "zo-api") {
-      reply = await askZoApi(buildPrompt(lastUserMsg.content, history));
-    } else {
-      reply = await askAgent(agentConfig, lastUserMsg.content);
+    try {
+      if (agentConfig.cliResponseParser === "zo-api") {
+        reply = await askZoApi(buildPrompt(lastUserMsg.content, history));
+      } else {
+        reply = await askAgent(agentConfig, lastUserMsg.content);
+      }
+    } catch (agentErr) {
+      console.error(`Agent ${agentId} error:`, agentErr);
+      return NextResponse.json(
+        { error: `Agent ${agentConfig.name} failed to respond` },
+        { status: 503 }
+      );
     }
 
     await logTask(agentId, lastUserMsg.content, reply);

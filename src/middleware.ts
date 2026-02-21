@@ -54,7 +54,11 @@ export async function middleware(request: NextRequest) {
 
   const session = request.cookies.get(COOKIE_NAME);
   if (session?.value) {
-    const secret = process.env.SESSION_SECRET || "change-me";
+    const secret = process.env.SESSION_SECRET;
+    if (!secret) {
+      console.error("SESSION_SECRET not set in environment");
+      return NextResponse.json({ error: "Server misconfigured" }, { status: 500 });
+    }
     const valid = await verifyToken(session.value, secret);
     if (valid) {
       return NextResponse.next();
