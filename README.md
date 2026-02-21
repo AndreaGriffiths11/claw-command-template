@@ -2,7 +2,7 @@
 
 Dashboard for running multiple AI agents without SSH-ing into every machine. One UI, multiple agents — local or distributed.
 
-Built with Next.js 16. Warm aesthetic. Not another cyberpunk terminal.
+Built with Next.js 16. Warm aesthetic. Not another cyberpunk terminal (if neon dystopian dreams are your jam fork away!)
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-black) ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue) ![Tailwind](https://img.shields.io/badge/Tailwind-4-38bdf8) ![PWA](https://img.shields.io/badge/PWA-Ready-green) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
