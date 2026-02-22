@@ -21,7 +21,15 @@ async function verifyToken(token: string, secret: string): Promise<boolean> {
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 
-  return signature === expected;
+  // Constant-time comparison to prevent timing attacks
+  if (signature.length !== expected.length) return false;
+  const sigBytes = encoder.encode(signature);
+  const expBytes = encoder.encode(expected);
+  let mismatch = 0;
+  for (let i = 0; i < sigBytes.length; i++) {
+    mismatch |= sigBytes[i] ^ expBytes[i];
+  }
+  return mismatch === 0;
 }
 
 const PUBLIC_PATHS = [

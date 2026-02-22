@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { NAV_ITEMS } from "@/lib/constants";
 import {
   Home, Activity, Bot, MessageCircle, PenTool, HardDrive, Moon, Sparkles,
 } from "lucide-react";
@@ -11,15 +12,6 @@ const icons: Record<string, React.ComponentType<{ className?: string }>> = {
   home: Home, activity: Activity, bot: Bot,
   "message-circle": MessageCircle, "pen-tool": PenTool, "hard-drive": HardDrive,
 };
-
-const NAV_ITEMS = [
-  { label: "Home", href: "/", icon: "home" },
-  { label: "Ops", href: "/ops", icon: "activity" },
-  { label: "Agents", href: "/agents", icon: "bot" },
-  { label: "Chat", href: "/chat", icon: "message-circle" },
-  { label: "Content", href: "/content", icon: "pen-tool" },
-  { label: "Workspace", href: "/workspace", icon: "hard-drive" },
-];
 
 export function Nav() {
   const pathname = usePathname();

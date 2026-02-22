@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { TabBar } from "@/components/tab-bar";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { StatusDot } from "@/components/ui/status-dot";
 import { staggerContainer, staggerItem } from "@/lib/motion";
+import { useFetch } from "@/lib/hooks";
+import { timeAgo } from "@/lib/utils";
 import { getIconComponent, getColorClasses } from "@/components/dashboard/agent-status-card";
 import { CheckCircle, Clock, Inbox, Users, Terminal } from "lucide-react";
 
@@ -15,22 +17,6 @@ const TABS = [
   { id: "overview", label: "Overview" },
   { id: "calendar", label: "Calendar" },
 ];
-
-function useFetch<T>(url: string, interval?: number) {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
-  const fetchData = useCallback(() => {
-    fetch(url).then((r) => r.json()).then((d) => { setData(d); setLoading(false); }).catch(() => setLoading(false));
-  }, [url]);
-  useEffect(() => {
-    fetchData();
-    if (interval) {
-      const id = setInterval(fetchData, interval);
-      return () => clearInterval(id);
-    }
-  }, [fetchData, interval]);
-  return { data, loading, refetch: fetchData };
-}
 
 interface Task {
   id: string;
@@ -61,16 +47,6 @@ function InboxTab() {
       body: JSON.stringify({ id, status: "completed" }),
     });
     refetch();
-  };
-
-  const timeAgo = (date: string) => {
-    const diff = Date.now() - new Date(date).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 1) return "just now";
-    if (mins < 60) return `${mins}m ago`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h ago`;
-    return `${Math.floor(hrs / 24)}d ago`;
   };
 
   const agentIcon = (agentId: string) => {

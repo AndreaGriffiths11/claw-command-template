@@ -43,6 +43,9 @@ export async function POST(req: NextRequest) {
     if (!message?.trim()) {
       return NextResponse.json({ error: "message required" }, { status: 400 });
     }
+    if (typeof message !== "string" || message.length > 10000) {
+      return NextResponse.json({ error: "Message too long (max 10000 characters)" }, { status: 400 });
+    }
 
     const task: Task = {
       id: `task_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
@@ -66,6 +69,13 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   try {
     const { id, status, response } = await req.json();
+    if (!id || typeof id !== "string") {
+      return NextResponse.json({ error: "id required" }, { status: 400 });
+    }
+    const validStatuses = ["pending", "in_progress", "completed"] as const;
+    if (status && !validStatuses.includes(status)) {
+      return NextResponse.json({ error: `Invalid status. Must be one of: ${validStatuses.join(", ")}` }, { status: 400 });
+    }
     const tasks = await readTasks();
     const task = tasks.find(t => t.id === id);
     if (!task) return NextResponse.json({ error: "Task not found" }, { status: 404 });
