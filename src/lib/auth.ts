@@ -1,21 +1,27 @@
 import { cookies } from "next/headers";
-import { createHmac } from "crypto";
+import { createHmac, timingSafeEqual } from "crypto";
 
-const SESSION_SECRET = process.env.SESSION_SECRET || "change-me";
+const SESSION_SECRET = process.env.SESSION_SECRET;
+if (!SESSION_SECRET) {
+  console.error("SESSION_SECRET is not set. Authentication will reject all requests.");
+}
 const COOKIE_NAME = "ccc_session";
 
 export function signToken(payload: string): string {
+  if (!SESSION_SECRET) throw new Error("SESSION_SECRET not configured");
   const hmac = createHmac("sha256", SESSION_SECRET);
   hmac.update(payload);
   return `${payload}.${hmac.digest("hex")}`;
 }
 
 export function verifyToken(token: string): boolean {
+  if (!SESSION_SECRET) return false;
   const lastDot = token.lastIndexOf(".");
   if (lastDot === -1) return false;
   const payload = token.slice(0, lastDot);
   const expected = signToken(payload);
-  return token === expected;
+  if (token.length !== expected.length) return false;
+  return timingSafeEqual(Buffer.from(token), Buffer.from(expected));
 }
 
 export async function isAuthenticated(): Promise<boolean> {

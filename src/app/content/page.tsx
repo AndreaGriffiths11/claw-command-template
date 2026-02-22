@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { staggerContainer, staggerItem } from "@/lib/motion";
+import { useFetch } from "@/lib/hooks";
+import { timeAgo } from "@/lib/utils";
 import { PenTool, FileText, RefreshCw } from "lucide-react";
 
 interface ContentItem {
@@ -33,18 +34,6 @@ const columnConfig = [
   { key: "published" as const, name: "Published", color: "text-accent-green" },
 ];
 
-function timeAgo(dateStr: string) {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  const days = Math.floor(hrs / 24);
-  if (days < 7) return `${days}d ago`;
-  return new Date(dateStr).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
-
 function formatSize(bytes: number) {
   if (bytes < 1024) return `${bytes}B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`;
@@ -52,18 +41,7 @@ function formatSize(bytes: number) {
 }
 
 export default function ContentPage() {
-  const [data, setData] = useState<PipelineData | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const fetchData = useCallback(() => {
-    setLoading(true);
-    fetch("/api/content-pipeline")
-      .then((r) => r.json())
-      .then((d) => { setData(d); setLoading(false); })
-      .catch(() => setLoading(false));
-  }, []);
-
-  useEffect(() => { fetchData(); }, [fetchData]);
+  const { data, loading, refetch: fetchData } = useFetch<PipelineData>("/api/content-pipeline");
 
   return (
     <div className="space-y-6">

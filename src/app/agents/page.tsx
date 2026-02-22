@@ -1,25 +1,16 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { TabBar } from "@/components/tab-bar";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { staggerContainer, staggerItem } from "@/lib/motion";
+import { useFetch } from "@/lib/hooks";
 import {
   Sparkles, Moon, Wrench, FileText, Terminal, Mail,
   MessageCircle, Globe, CheckCircle, XCircle,
 } from "lucide-react";
-
-function useFetch<T>(url: string) {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
-  const fetchData = useCallback(() => {
-    fetch(url).then(r => r.json()).then(d => { setData(d); setLoading(false); }).catch(() => setLoading(false));
-  }, [url]);
-  useEffect(() => { fetchData(); }, [fetchData]);
-  return { data, loading };
-}
 
 function getAgentIcon(icon: string) {
   switch (icon) {

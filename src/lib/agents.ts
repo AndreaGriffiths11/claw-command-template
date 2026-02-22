@@ -25,26 +25,6 @@ export interface AgentConfig {
   scriptsDir?: string;
 }
 
-const ICON_MAP: Record<string, string> = {
-  sparkles: "sparkles",
-  moon: "moon",
-  crab: "crab",
-  terminal: "terminal",
-  bot: "bot",
-  brain: "brain",
-  zap: "zap",
-  cpu: "cpu",
-};
-
-const COLOR_MAP: Record<string, string> = {
-  amber: "amber",
-  lavender: "lavender",
-  rose: "rose",
-  green: "green",
-  blue: "blue",
-  cyan: "cyan",
-  orange: "orange",
-};
 
 function getAgentsFromEnv(): AgentConfig[] {
   const raw = process.env.AGENTS_CONFIG;
@@ -156,12 +136,28 @@ function parseCliResponse(stdout: string, parser: AgentConfig["cliResponseParser
   }
 }
 
+/** Shell-escape a string for safe interpolation into single-quoted contexts */
+function shellEscape(s: string): string {
+  // Replace single quotes with the standard shell escape sequence
+  // and strip any null bytes that could truncate the string
+  return s.replace(/\0/g, "").replace(/'/g, "'\\''");
+}
+
 export async function askAgent(agent: AgentConfig, message: string): Promise<string> {
   if (agent.cliResponseParser === "zo-api") {
     return askZoApi(message);
   }
 
-  const escaped = message.replace(/'/g, "'\\''");
+  if (!agent.cliCommand.includes("'{message}'") && !agent.cliCommand.includes("'{message}")) {
+    // The CLI template must wrap {message} in single quotes for safe escaping.
+    // If it doesn't, we wrap it ourselves after escaping.
+    const escaped = shellEscape(message);
+    const cmd = agent.cliCommand.replace("{message}", `'${escaped}'`);
+    const { stdout } = await execAsync(cmd, { timeout: 60000 });
+    return parseCliResponse(stdout, agent.cliResponseParser);
+  }
+
+  const escaped = shellEscape(message);
   const cmd = agent.cliCommand.replace("{message}", escaped);
   const { stdout } = await execAsync(cmd, { timeout: 60000 });
   return parseCliResponse(stdout, agent.cliResponseParser);

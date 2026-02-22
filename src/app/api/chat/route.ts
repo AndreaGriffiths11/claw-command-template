@@ -8,6 +8,8 @@ import { getConfig } from "@/lib/config";
 const requestLog = new Map<string, number[]>();
 const RATE_LIMIT_WINDOW = 60000; // 1 minute
 const RATE_LIMIT_MAX = 30; // 30 requests per minute
+const RATE_LIMIT_MAX_KEYS = 10000;
+const MAX_MESSAGE_LENGTH = 10000;
 
 function checkRateLimit(clientId: string): boolean {
   const now = Date.now();
@@ -18,6 +20,15 @@ function checkRateLimit(clientId: string): boolean {
   }
   requests.push(now);
   requestLog.set(clientId, requests);
+
+  // Prune stale entries to prevent memory leak
+  if (requestLog.size > RATE_LIMIT_MAX_KEYS) {
+    for (const [key, timestamps] of requestLog) {
+      const filtered = timestamps.filter((t) => now - t < RATE_LIMIT_WINDOW);
+      if (filtered.length === 0) requestLog.delete(key);
+    }
+  }
+
   return true;
 }
 
@@ -93,7 +104,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "no user message" }, { status: 400 });
     }
 
-    if (!agentId) {
+    if (typeof lastUserMsg.content !== "string" || lastUserMsg.content.length > MAX_MESSAGE_LENGTH) {
+      return NextResponse.json(
+        { error: `Message too long. Maximum ${MAX_MESSAGE_LENGTH} characters.` },
+        { status: 400 }
+      );
+    }
+
+    if (!agentId || typeof agentId !== "string") {
       return NextResponse.json({ error: "agent required" }, { status: 400 });
     }
 
@@ -120,7 +138,6 @@ export async function POST(req: NextRequest) {
       }
 
       const primary = results[0];
-      const others = results.slice(1);
       return NextResponse.json({
         reply: primary?.reply || "No response",
         agentReplies: Object.fromEntries(results.map(r => [r.id, r.reply])),

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { readdir, readFile, stat } from "fs/promises";
+import { readdir, readFile, stat, realpath } from "fs/promises";
 import { existsSync } from "fs";
-import { join } from "path";
+import { join, resolve } from "path";
 import { getAgent, getZoWorkspace } from "@/lib/agents";
 
 const SKIP = new Set(["node_modules", ".git", ".next", "dist", "__pycache__", "Trash"]);
@@ -49,13 +49,16 @@ export async function GET(request: Request) {
     const workspace = agent?.workspace || getZoWorkspace();
 
     if (filePath) {
-      if (!filePath.startsWith(workspace)) {
-        return NextResponse.json({ error: "Access denied" }, { status: 403 });
-      }
+      // Resolve to absolute path and follow symlinks to prevent traversal
+      const resolvedWorkspace = resolve(workspace);
       if (!existsSync(filePath)) {
         return NextResponse.json({ error: "Not found" }, { status: 404 });
       }
-      const content = await readFile(filePath, "utf-8");
+      const resolvedFile = await realpath(filePath);
+      if (!resolvedFile.startsWith(resolvedWorkspace + "/") && resolvedFile !== resolvedWorkspace) {
+        return NextResponse.json({ error: "Access denied" }, { status: 403 });
+      }
+      const content = await readFile(resolvedFile, "utf-8");
       return NextResponse.json({ path: filePath, content });
     }
 
