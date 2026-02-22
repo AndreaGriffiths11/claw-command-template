@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { createHmac, timingSafeEqual } from "crypto";
+import { NextRequest } from "next/server";
 
 const SESSION_SECRET = process.env.SESSION_SECRET;
 if (!SESSION_SECRET) {
@@ -44,4 +45,16 @@ export async function getGitHubUsername(): Promise<string | null> {
 
 export function getSessionCookieName(): string {
   return COOKIE_NAME;
+}
+
+export function getBaseUrl(request: NextRequest): string {
+  if (process.env.APP_URL) return process.env.APP_URL;
+  const host = request.headers.get("x-forwarded-host") || request.headers.get("host") || "localhost:3000";
+  const proto = host.includes("localhost") ? "http" : "https";
+  return `${proto}://${host}`;
+}
+
+export function isSecureContext(request: NextRequest): boolean {
+  const host = request.headers.get("host") || "";
+  return !host.includes("localhost") && !host.startsWith("127.0.0.1");
 }

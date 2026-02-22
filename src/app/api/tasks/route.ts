@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readFile, writeFile, mkdir } from "fs/promises";
 import { join } from "path";
+import { MAX_MESSAGE_LENGTH } from "@/lib/constants";
 
 const DATA_DIR = process.env.DATA_DIR || join(process.cwd(), "data");
 const TASKS_FILE = join(DATA_DIR, "tasks.json");
@@ -43,8 +44,8 @@ export async function POST(req: NextRequest) {
     if (!message?.trim()) {
       return NextResponse.json({ error: "message required" }, { status: 400 });
     }
-    if (typeof message !== "string" || message.length > 10000) {
-      return NextResponse.json({ error: "Message too long (max 10000 characters)" }, { status: 400 });
+    if (typeof message !== "string" || message.length > MAX_MESSAGE_LENGTH) {
+      return NextResponse.json({ error: `Message too long (max ${MAX_MESSAGE_LENGTH} characters)` }, { status: 400 });
     }
 
     const task: Task = {

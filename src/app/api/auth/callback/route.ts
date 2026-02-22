@@ -1,30 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createHmac } from "crypto";
+import { signToken, getBaseUrl, isSecureContext, getSessionCookieName } from "@/lib/auth";
 
 const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID || "";
 const GITHUB_CLIENT_SECRET = process.env.GITHUB_CLIENT_SECRET || "";
 const ALLOWED_USERS = (process.env.GITHUB_ALLOWED_USERS || "").split(",").map(s => s.trim()).filter(Boolean);
-const SESSION_SECRET = process.env.SESSION_SECRET || "";
-const COOKIE_NAME = "ccc_session";
-
-function signToken(payload: string): string {
-  if (!SESSION_SECRET) throw new Error("SESSION_SECRET not configured");
-  const hmac = createHmac("sha256", SESSION_SECRET);
-  hmac.update(payload);
-  return `${payload}.${hmac.digest("hex")}`;
-}
-
-function getBaseUrl(request: NextRequest): string {
-  if (process.env.APP_URL) return process.env.APP_URL;
-  const host = request.headers.get("x-forwarded-host") || request.headers.get("host") || "localhost:3000";
-  const proto = host.includes("localhost") ? "http" : "https";
-  return `${proto}://${host}`;
-}
-
-function isSecureContext(request: NextRequest): boolean {
-  const host = request.headers.get("host") || "";
-  return !host.includes("localhost") && !host.startsWith("127.0.0.1");
-}
 
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
@@ -67,7 +46,7 @@ export async function GET(request: NextRequest) {
     const token = signToken(payload);
 
     const response = NextResponse.redirect(`${baseUrl}/`);
-    response.cookies.set(COOKIE_NAME, token, {
+    response.cookies.set(getSessionCookieName(), token, {
       httpOnly: true,
       secure: isSecureContext(request),
       sameSite: "lax",

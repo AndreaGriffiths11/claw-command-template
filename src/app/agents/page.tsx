@@ -21,15 +21,18 @@ function getAgentIcon(icon: string) {
   }
 }
 
-function getAgentColor(color: string) {
-  const colors: Record<string, string> = {
-    amber: "accent-amber",
-    lavender: "accent-lavender",
-    rose: "accent-rose",
-    green: "accent-green",
-    blue: "accent-blue",
-  };
-  return colors[color] || "accent-green";
+const AGENT_COLOR_CLASSES: Record<string, { bg: string; border: string }> = {
+  amber: { bg: "bg-accent-amber/[0.1]", border: "border-accent-amber/20" },
+  lavender: { bg: "bg-accent-lavender/[0.1]", border: "border-accent-lavender/20" },
+  rose: { bg: "bg-accent-rose/[0.1]", border: "border-accent-rose/20" },
+  green: { bg: "bg-accent-green/[0.1]", border: "border-accent-green/20" },
+  blue: { bg: "bg-accent-blue/[0.1]", border: "border-accent-blue/20" },
+  cyan: { bg: "bg-accent-cyan/[0.1]", border: "border-accent-cyan/20" },
+  orange: { bg: "bg-accent-orange/[0.1]", border: "border-accent-orange/20" },
+};
+
+function getAgentColorClasses(color: string) {
+  return AGENT_COLOR_CLASSES[color] || AGENT_COLOR_CLASSES.green;
 }
 
 function AgentTab({ agentId }: { agentId: string }) {
@@ -38,12 +41,12 @@ function AgentTab({ agentId }: { agentId: string }) {
 
   if (profileLoading) return <div className="text-text-dim text-sm animate-pulse py-12 text-center">Loading profile...</div>;
 
-  const agentColor = getAgentColor(status?.color || "green");
+  const agentColors = getAgentColorClasses(status?.color || "green");
 
   return (
     <motion.div className="space-y-6" variants={staggerContainer} initial="hidden" animate="show">
       <motion.div variants={staggerItem} className="flex items-center gap-4 mb-6">
-        <div className={`w-16 h-16 rounded-2xl bg-${agentColor}/[0.1] border border-${agentColor}/20 flex items-center justify-center`}>
+        <div className={`w-16 h-16 rounded-2xl ${agentColors.bg} border ${agentColors.border} flex items-center justify-center`}>
           {getAgentIcon(status?.icon || "terminal")}
         </div>
         <div>
@@ -198,7 +201,7 @@ export default function AgentsPage() {
       const t = params.get("tab");
       setTab(t && tabs.some((tab: any) => tab.id === t) ? t : agents[0].id);
     }
-  }, [agents, tab]);
+  }, [agents]);
 
   const handleTabChange = (id: string) => {
     setTab(id);

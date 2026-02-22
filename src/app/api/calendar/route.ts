@@ -23,7 +23,7 @@ export async function GET() {
     let scheduledEvents: any[] = [];
     try {
       // Read crontab or any scheduled tasks
-      const { stdout } = await execAsync("crontab -l 2>/dev/null || true");
+      const { stdout } = await execAsync("crontab -l").catch(() => ({ stdout: "" }));
       if (stdout.trim()) {
         const lines = stdout.trim().split("\n").filter((l: string) => !l.startsWith("#") && l.trim());
         scheduledEvents = lines.map((line: string, i: number) => {

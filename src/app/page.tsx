@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { staggerContainer, staggerItem } from "@/lib/motion";
-import { REFRESH_INTERVAL } from "@/lib/constants";
+import { REFRESH_INTERVAL, GITHUB_REFRESH_INTERVAL } from "@/lib/constants";
 import { useFetch } from "@/lib/hooks";
 import { AgentStatusCard } from "@/components/dashboard/agent-status-card";
 import { SystemHealthCard } from "@/components/dashboard/system-health-card";
@@ -12,7 +12,7 @@ import { QuickStats } from "@/components/dashboard/quick-stats";
 export default function Home() {
   const agents = useFetch<any>("/api/agent-status");
   const health = useFetch<any>("/api/system-health");
-  const github = useFetch<any>("/api/github-activity", 60_000);
+  const github = useFetch<any>("/api/github-activity", GITHUB_REFRESH_INTERVAL);
 
   const agentList = agents.data?.agents || [];
 

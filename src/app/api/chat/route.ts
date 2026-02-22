@@ -3,13 +3,13 @@ import { readFile, writeFile, mkdir } from "fs/promises";
 import { join } from "path";
 import { getAgent, getAgents, askAgent, askZoApi } from "@/lib/agents";
 import { getConfig } from "@/lib/config";
+import { MAX_MESSAGE_LENGTH } from "@/lib/constants";
 
 // Rate limiter: track requests per user (simple in-memory, per-process)
 const requestLog = new Map<string, number[]>();
 const RATE_LIMIT_WINDOW = 60000; // 1 minute
 const RATE_LIMIT_MAX = 30; // 30 requests per minute
 const RATE_LIMIT_MAX_KEYS = 10000;
-const MAX_MESSAGE_LENGTH = 10000;
 
 function checkRateLimit(clientId: string): boolean {
   const now = Date.now();
