@@ -40,7 +40,7 @@ const PUBLIC_PATHS = [
   "/api/health",
 ];
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (PUBLIC_PATHS.some((p) => pathname === p)) {

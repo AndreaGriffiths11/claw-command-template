@@ -1,5 +1,5 @@
 const CACHE_NAME = "claw-cc-v1";
-const PRECACHE_URLS = ["/", "/login"];
+const PRECACHE_URLS = ["/login"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -29,88 +29,96 @@ const TABS = [
   { id: "command", label: "Command" },
 ];
 
-const AI_MODES = {
-  chat: {
-    id: "chat",
-    label: "Chat",
-    icon: MessageSquare,
-    description: "Natural conversation with AI",
-    available: true,
-  },
-  summarize: {
-    id: "summarize",
-    label: "Summarize",
-    icon: FileText,
-    description: "Condense long-form content",
-    available: typeof window !== "undefined" && "Summarizer" in window,
-    options: [
-      { id: "short", label: "Short", value: "short" },
-      { id: "medium", label: "Medium", value: "medium" },
-      { id: "long", label: "Long", value: "long" },
-    ],
-    formats: [
-      { id: "plain", label: "Plain text", value: "plain" },
-      { id: "bullets", label: "Bullets", value: "bullets" },
-      { id: "keyPoints", label: "Key points", value: "key-points" },
-    ],
-  },
-  translate: {
-    id: "translate",
-    label: "Translate",
-    icon: Globe,
-    description: "Translate to other languages",
-    available: typeof window !== "undefined" && "Translator" in window,
-    languages: [
-      { id: "es", label: "Spanish", value: "es" },
-      { id: "fr", label: "French", value: "fr" },
-      { id: "de", label: "German", value: "de" },
-      { id: "ja", label: "Japanese", value: "ja" },
-      { id: "ko", label: "Korean", value: "ko" },
-      { id: "zh", label: "Chinese", value: "zh" },
-      { id: "pt", label: "Portuguese", value: "pt" },
-      { id: "it", label: "Italian", value: "it" },
-    ],
-  },
-  write: {
-    id: "write",
-    label: "Write",
-    icon: PenTool,
-    description: "Generate new content",
-    available: typeof window !== "undefined" && "Writer" in window,
-    tones: [
-      { id: "formal", label: "Formal", value: "formal" },
-      { id: "informal", label: "Informal", value: "informal" },
-      { id: "friendly", label: "Friendly", value: "friendly" },
-      { id: "professional", label: "Professional", value: "professional" },
-      { id: "casual", label: "Casual", value: "casual" },
-    ],
-    lengths: [
-      { id: "short", label: "Short", value: "short" },
-      { id: "medium", label: "Medium", value: "medium" },
-      { id: "long", label: "Long", value: "long" },
-    ],
-  },
-  rewrite: {
-    id: "rewrite",
-    label: "Rewrite",
-    icon: RefreshCcw,
-    description: "Revise existing text",
-    available: typeof window !== "undefined" && "Rewriter" in window,
-    tones: [
-      { id: "formal", label: "Formal", value: "formal" },
-      { id: "informal", label: "Informal", value: "informal" },
-      { id: "friendly", label: "Friendly", value: "friendly" },
-      { id: "professional", label: "Professional", value: "professional" },
-    ],
-  },
-  proofread: {
-    id: "proofread",
-    label: "Proofread",
-    icon: CheckCircle,
-    description: "Check grammar and spelling",
-    available: typeof window !== "undefined" && "Proofreader" in window,
-  },
-};
+function checkBrowserApi(name: string): boolean {
+  return typeof window !== "undefined" && name in window;
+}
+
+function getAIModes() {
+  return {
+    chat: {
+      id: "chat",
+      label: "Chat",
+      icon: MessageSquare,
+      description: "Natural conversation with AI",
+      available: true,
+    },
+    summarize: {
+      id: "summarize",
+      label: "Summarize",
+      icon: FileText,
+      description: "Condense long-form content",
+      available: checkBrowserApi("Summarizer"),
+      options: [
+        { id: "short", label: "Short", value: "short" },
+        { id: "medium", label: "Medium", value: "medium" },
+        { id: "long", label: "Long", value: "long" },
+      ],
+      formats: [
+        { id: "plain", label: "Plain text", value: "plain" },
+        { id: "bullets", label: "Bullets", value: "bullets" },
+        { id: "keyPoints", label: "Key points", value: "key-points" },
+      ],
+    },
+    translate: {
+      id: "translate",
+      label: "Translate",
+      icon: Globe,
+      description: "Translate to other languages",
+      available: checkBrowserApi("Translator"),
+      languages: [
+        { id: "es", label: "Spanish", value: "es" },
+        { id: "fr", label: "French", value: "fr" },
+        { id: "de", label: "German", value: "de" },
+        { id: "ja", label: "Japanese", value: "ja" },
+        { id: "ko", label: "Korean", value: "ko" },
+        { id: "zh", label: "Chinese", value: "zh" },
+        { id: "pt", label: "Portuguese", value: "pt" },
+        { id: "it", label: "Italian", value: "it" },
+      ],
+    },
+    write: {
+      id: "write",
+      label: "Write",
+      icon: PenTool,
+      description: "Generate new content",
+      available: checkBrowserApi("Writer"),
+      tones: [
+        { id: "formal", label: "Formal", value: "formal" },
+        { id: "informal", label: "Informal", value: "informal" },
+        { id: "friendly", label: "Friendly", value: "friendly" },
+        { id: "professional", label: "Professional", value: "professional" },
+        { id: "casual", label: "Casual", value: "casual" },
+      ],
+      lengths: [
+        { id: "short", label: "Short", value: "short" },
+        { id: "medium", label: "Medium", value: "medium" },
+        { id: "long", label: "Long", value: "long" },
+      ],
+    },
+    rewrite: {
+      id: "rewrite",
+      label: "Rewrite",
+      icon: RefreshCcw,
+      description: "Revise existing text",
+      available: checkBrowserApi("Rewriter"),
+      tones: [
+        { id: "formal", label: "Formal", value: "formal" },
+        { id: "informal", label: "Informal", value: "informal" },
+        { id: "friendly", label: "Friendly", value: "friendly" },
+        { id: "professional", label: "Professional", value: "professional" },
+      ],
+    },
+    proofread: {
+      id: "proofread",
+      label: "Proofread",
+      icon: CheckCircle,
+      description: "Check grammar and spelling",
+      available: checkBrowserApi("Proofreader"),
+    },
+  };
+}
+
+type AIModes = ReturnType<typeof getAIModes>;
 
 interface AgentInfo {
   id: string;
@@ -176,8 +184,9 @@ function ChatTab() {
   const recognitionRef = useRef<any>(null);
   const finalTranscriptRef = useRef("");
   const [autoSpeak, setAutoSpeak] = useState(false);
-  const [aiMode, setAiMode] = useState<keyof typeof AI_MODES>("chat");
+  const [aiMode, setAiMode] = useState<keyof AIModes>("chat");
   const [modeOptions, setModeOptions] = useState<Record<string, string>>({});
+  const AI_MODES = getAIModes();
   const [showModeMenu, setShowModeMenu] = useState(false);
   const [agentStatuses, setAgentStatuses] = useState<Record<string, string>>({});
   const [restarting, setRestarting] = useState(false);
@@ -563,7 +572,7 @@ function ChatTab() {
           return (
             <button
               key={mode.id}
-              onClick={() => setAiMode(mode.id as keyof typeof AI_MODES)}
+              onClick={() => setAiMode(mode.id as keyof AIModes)}
               disabled={!mode.available}
               className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] whitespace-nowrap transition-colors disabled:opacity-30 ${
                 aiMode === mode.id ? "bg-accent-green/[0.12] text-accent-green" : "text-text-dim hover:text-text hover:bg-white/[0.04]"
