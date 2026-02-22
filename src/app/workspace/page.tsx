@@ -94,7 +94,7 @@ export default function WorkspacePage() {
         setAgents(list);
         if (list.length > 0 && !activeAgent) setActiveAgent(list[0].id);
       })
-      .catch(() => {});
+      .catch((err) => console.error("Failed to load agents:", err));
   }, []);
 
   useEffect(() => {
@@ -105,9 +105,12 @@ export default function WorkspacePage() {
   const handleFileSelect = (path: string) => {
     setSelectedFile(path);
     fetch(`/api/workspace?agent=${activeAgent}&file=${encodeURIComponent(path)}`)
-      .then((r) => r.json())
-      .then((d) => setFileContent(d.content || d.error || "Unable to read file"))
-      .catch(() => setFileContent("Error reading file"));
+      .then((r) => {
+        if (!r.ok) return r.json().then((d) => { throw new Error(d.error || `HTTP ${r.status}`); });
+        return r.json();
+      })
+      .then((d) => setFileContent(d.content || "Unable to read file"))
+      .catch((err) => setFileContent(`Error reading file: ${err.message}`));
   };
 
   const currentAgent = agents.find((a) => a.id === activeAgent);
@@ -126,7 +129,7 @@ export default function WorkspacePage() {
                 onClick={() => setActiveAgent(agent.id)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                   activeAgent === agent.id
-                    ? `${colors.bg} ${colors.text} border border-${agent.color === "amber" ? "accent-amber" : agent.color === "lavender" ? "accent-lavender" : agent.color === "rose" ? "accent-rose" : "accent-green"}/20`
+                    ? `${colors.bg} ${colors.text} border ${colors.border}`
                     : "text-text-muted hover:text-text"
                 }`}
               >
@@ -140,7 +143,7 @@ export default function WorkspacePage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Card className="lg:col-span-1 max-h-[70vh] overflow-y-auto">
           <CardHeader>
-            <CardTitle>{data?.workspacePath || activeAgent}</CardTitle>
+            <CardTitle>{data?.workspace || activeAgent}</CardTitle>
           </CardHeader>
           {loading ? (
             <div className="text-text-dim text-sm animate-pulse py-8 text-center">Loading...</div>

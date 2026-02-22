@@ -181,7 +181,6 @@ function ChatTab() {
   const [showModeMenu, setShowModeMenu] = useState(false);
   const [agentStatuses, setAgentStatuses] = useState<Record<string, string>>({});
   const [restarting, setRestarting] = useState(false);
-  const [voiceStatus, setVoiceStatus] = useState<"checking" | "unsupported" | "denied" | "prompt" | "granted" | "error">("checking");
 
   // Fetch agents on mount
   useEffect(() => {
@@ -198,7 +197,7 @@ function ChatTab() {
         setAgents(list);
         if (list.length > 0 && !target) setTarget(list[0].id);
       })
-      .catch(() => {});
+      .catch((err) => console.error("Failed to load agents:", err));
   }, []);
 
   const currentAgent = agents.find((a) => a.id === target);
@@ -307,11 +306,7 @@ function ChatTab() {
   // Speech recognition
   useEffect(() => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      setVoiceStatus("unsupported");
-      return;
-    }
-    setVoiceStatus("granted");
+    if (!SpeechRecognition) return;
     try {
       const recognition = new SpeechRecognition();
       recognition.continuous = true;
@@ -329,9 +324,7 @@ function ChatTab() {
       };
       recognition.onend = () => setIsListening(false);
       recognitionRef.current = recognition;
-    } catch {
-      setVoiceStatus("unsupported");
-    }
+    } catch {}
   }, []);
 
   const toggleListening = () => {
@@ -368,7 +361,7 @@ function ChatTab() {
         const Summarizer = (window as any).Summarizer;
         if (!Summarizer) throw new Error("Summarizer not available");
         const summarizer = await Summarizer.create({
-          type: modeOptions.length || "short",
+          type: modeOptions.type || "short",
           format: modeOptions.format || "plain",
         });
         return await summarizer.summarize(input);
@@ -498,7 +491,7 @@ function ChatTab() {
     const agent = agents.find((a) => a.id === agentId);
     if (!agent) return "bg-white/[0.04]";
     const colors = getColorClasses(agent.color);
-    return colors.bg.replace("0.06", "0.08");
+    return colors.bgActive;
   };
 
   const getAgentBorderClass = (agentId: string) => {
@@ -506,7 +499,7 @@ function ChatTab() {
     const agent = agents.find((a) => a.id === agentId);
     if (!agent) return "bg-white/[0.04] border-white/20 text-text";
     const colors = getColorClasses(agent.color);
-    return `${colors.bg.replace("0.06", "0.08")} border-${agent.color === "amber" ? "accent-amber" : agent.color === "lavender" ? "accent-lavender" : agent.color === "rose" ? "accent-rose" : agent.color === "blue" ? "accent-blue" : "accent-green"}/20 ${colors.text}`;
+    return `${colors.bgActive} ${colors.border} ${colors.text}`;
   };
 
   if (agents.length === 0) {
@@ -584,8 +577,8 @@ function ChatTab() {
 
         {(currentMode as any).options && (
           <select
-            value={modeOptions.length || ""}
-            onChange={(e) => setModeOptions((prev) => ({ ...prev, length: e.target.value }))}
+            value={modeOptions.type || ""}
+            onChange={(e) => setModeOptions((prev) => ({ ...prev, type: e.target.value }))}
             className="bg-white/[0.04] border border-white/[0.08] rounded-lg px-2 py-1 text-[10px] text-text focus:outline-none focus:border-accent-green/40"
           >
             {(currentMode as any).options.map((opt: any) => (

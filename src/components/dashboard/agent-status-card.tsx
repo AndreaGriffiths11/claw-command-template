@@ -23,14 +23,14 @@ const ICON_COMPONENTS: Record<string, any> = {
   cpu: Cpu,
 };
 
-const COLOR_CLASSES: Record<string, { text: string; bg: string; badge: string }> = {
-  amber: { text: "text-accent-amber", bg: "bg-accent-amber/[0.06]", badge: "amber" },
-  lavender: { text: "text-accent-lavender", bg: "bg-accent-lavender/[0.06]", badge: "lavender" },
-  rose: { text: "text-accent-rose", bg: "bg-accent-rose/[0.06]", badge: "rose" },
-  green: { text: "text-accent-green", bg: "bg-accent-green/[0.06]", badge: "green" },
-  blue: { text: "text-accent-blue", bg: "bg-accent-blue/[0.06]", badge: "blue" },
-  cyan: { text: "text-accent-cyan", bg: "bg-accent-cyan/[0.06]", badge: "blue" },
-  orange: { text: "text-accent-orange", bg: "bg-accent-orange/[0.06]", badge: "amber" },
+const COLOR_CLASSES: Record<string, { text: string; bg: string; bgActive: string; border: string; badge: string }> = {
+  amber: { text: "text-accent-amber", bg: "bg-accent-amber/[0.06]", bgActive: "bg-accent-amber/[0.08]", border: "border-accent-amber/20", badge: "amber" },
+  lavender: { text: "text-accent-lavender", bg: "bg-accent-lavender/[0.06]", bgActive: "bg-accent-lavender/[0.08]", border: "border-accent-lavender/20", badge: "lavender" },
+  rose: { text: "text-accent-rose", bg: "bg-accent-rose/[0.06]", bgActive: "bg-accent-rose/[0.08]", border: "border-accent-rose/20", badge: "rose" },
+  green: { text: "text-accent-green", bg: "bg-accent-green/[0.06]", bgActive: "bg-accent-green/[0.08]", border: "border-accent-green/20", badge: "green" },
+  blue: { text: "text-accent-blue", bg: "bg-accent-blue/[0.06]", bgActive: "bg-accent-blue/[0.08]", border: "border-accent-blue/20", badge: "blue" },
+  cyan: { text: "text-accent-cyan", bg: "bg-accent-cyan/[0.06]", bgActive: "bg-accent-cyan/[0.08]", border: "border-accent-cyan/20", badge: "blue" },
+  orange: { text: "text-accent-orange", bg: "bg-accent-orange/[0.06]", bgActive: "bg-accent-orange/[0.08]", border: "border-accent-orange/20", badge: "amber" },
 };
 
 export function getIconComponent(icon: string) {

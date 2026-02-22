@@ -11,4 +11,8 @@ export const NAV_ITEMS = [
 
 export const REFRESH_INTERVAL = 15_000;
 
+export const GITHUB_REFRESH_INTERVAL = 60_000;
+
+export const MAX_MESSAGE_LENGTH = parseInt(process.env.MAX_MESSAGE_LENGTH || "10000", 10);
+
 export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Claw Command Center";
