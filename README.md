@@ -33,11 +33,36 @@ npm run dev
 
 The setup script finds:
 - OpenClaw configs, binaries, health endpoints
-- ZeroClaw binaries, configs, health endpoints  
+- ZeroClaw binaries, configs, health endpoints
 - Zo API tokens
 - GitHub CLI username (for `GITHUB_ALLOWED_USERS`)
 
-Flags: `--auto` skips prompts. `--json` outputs detection results.
+**Run the detector once, then edit `.env.local` directly.** After the first run,
+adjust `AGENT_*` CLI paths, health URLs, names, icons, and colors by hand — those
+edits are permanent. You can re-run `setup.js` safely at any time: it only *adds*
+keys that are missing from your file. It never overwrites values you've set.
+
+```
+Setup flags:
+
+  (no flags)    Interactive — prompts before writing anything
+  --dry-run     Preview what would be added/written without touching files
+  --auto, -y    Non-interactive — append missing keys silently
+  --force       Regenerate the entire .env.local from scratch (destructive)
+  --json        Output raw detection results as JSON and exit
+```
+
+**Workflow:**
+
+1. First run — generates a complete `.env.local` with all detected agents
+2. Fill in `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` manually
+3. Edit any `AGENT_*` entry you want to customise (name, CLI path, icon, etc.)
+4. If you add a new agent later, re-run `setup.js` — only the new keys are appended
+
+> **Before re-running:** use `--dry-run` to see exactly what would change:
+> ```bash
+> node scripts/setup.js --dry-run
+> ```
 
 ### Manual setup
 
