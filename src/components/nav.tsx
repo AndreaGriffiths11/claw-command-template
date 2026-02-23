@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "@/lib/constants";
 import {
-  Home, Activity, Bot, MessageCircle, PenTool, HardDrive, Moon, Sparkles,
+  Home, Activity, Bot, MessageCircle, PenTool, HardDrive, Moon, Sparkles, LogOut,
 } from "lucide-react";
 
 const icons: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -60,6 +60,13 @@ export function Nav() {
             <div className="w-1.5 h-1.5 rounded-full bg-accent-green animate-pulse" />
             <span className="text-[9px] font-medium text-accent-green tracking-wider">LIVE</span>
           </div>
+          <a
+            href="/api/auth/logout"
+            className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-text-dim hover:text-accent-rose hover:bg-accent-rose/[0.08] transition-colors"
+            title="Sign out"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+          </a>
         </div>
       </div>
     </nav>
